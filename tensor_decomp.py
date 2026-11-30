@@ -6,7 +6,7 @@ Representations are identified by their Dynkin labels ``(p, q)``.
 import argparse
 import re
 
-def _validate_label(label: tuple[int, int]) -> tuple[int, int]:
+def validate_label(label: tuple[int, int]) -> tuple[int, int]:
     if (
         not isinstance(label, (tuple, list))
         or len(label) != 2
@@ -27,7 +27,7 @@ def parse_dynkin_label(text: str) -> tuple[int, int]:
             f"Cannot parse Dynkin label {text!r}; use a pair (p, q)"
         )
     first, second = match.group(1, 2) if match.group(1) is not None else match.group(3, 4)
-    return _validate_label((int(first), int(second)))
+    return validate_label((int(first), int(second)))
 
 def parse_irreps(text: str) -> tuple[tuple[int, int], ...]:
     """Parse irreducible representations separated by ``*``."""
@@ -37,7 +37,7 @@ class YoungTableau:
     """A Young tableau for SU(3) representations."""
 
     def __init__(self, label: tuple[int, int]):
-        p, q = _validate_label(label)
+        p, q = validate_label(label)
         self.rows = [[0 for _ in range(p + q)], [0 for _ in range(q)], []]
 
     def __repr__(self):
@@ -127,7 +127,7 @@ def single_tensor_product_decomposition(irrep1: tuple[int, int], irrep2: tuple[i
 
     tableaux = set()
 
-    def _add_boxes(t_base: YoungTableau, t_add: YoungTableau):
+    def add_boxes(t_base: YoungTableau, t_add: YoungTableau):
         remaining = t_add.to_partition()
         if remaining == (0, 0, 0):            
             tableaux.add(t_base)
@@ -142,10 +142,10 @@ def single_tensor_product_decomposition(irrep1: tuple[int, int], irrep2: tuple[i
                     if new_tableau is not None:
                         new_t_add = t_add.copy()
                         new_t_add.rows[add_row_idx].pop()
-                        _add_boxes(new_tableau, new_t_add)
+                        add_boxes(new_tableau, new_t_add)
                 break
 
-    _add_boxes(t1, t2)
+    add_boxes(t1, t2)
     
     return tableaux
 
