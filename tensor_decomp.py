@@ -30,7 +30,7 @@ def parse_dynkin_label(text: str) -> tuple[int, int]:
     return _validate_label((int(first), int(second)))
 
 def parse_irreps(text: str) -> tuple[tuple[int, int], ...]:
-    """Parse irreducible representations seperated by ``*``."""
+    """Parse irreducible representations separated by ``*``."""
     return tuple(parse_dynkin_label(obj) for obj in text.split("*") if obj.strip())
 
 class YoungTableau:
@@ -64,7 +64,7 @@ class YoungTableau:
         return partition[0] - partition[1], partition[1] - partition[2]
 
     def validate(self) -> bool:
-        """Validate SU(3) tensor-product tableau and cancel full 3-box columns."""
+        """Validate SU(3) tensor-product tableau."""
         if not isinstance(self.rows, list) or len(self.rows) != 3:
             return False
         if any(not isinstance(row, list) for row in self.rows):
@@ -103,11 +103,6 @@ class YoungTableau:
                 if any(counts[i] < counts[i + 1] for i in range(1, len(counts) - 1)):
                     return False
 
-        # Cancel full-height (3-box) SU(3) columns only after validation succeeds
-        for column in range(min(lengths) - 1, -1, -1):
-            for row in self.rows:
-                row.pop(column)
-
         return True
 
 
@@ -133,11 +128,6 @@ def single_tensor_product_decomposition(irrep1: tuple[int, int], irrep2: tuple[i
     tableaux = set()
 
     def _add_boxes(t_base: YoungTableau, t_add: YoungTableau):
-        state = (
-            tuple(tuple(r) for r in t_base.rows),
-            tuple(tuple(r) for r in t_add.rows),
-        )
-
         remaining = t_add.to_partition()
         if remaining == (0, 0, 0):            
             tableaux.add(t_base)
@@ -164,21 +154,16 @@ def tensor_product_decomposition(irreps: tuple[tuple[int, int], ...]) -> dict[tu
     if len(irreps) < 2:
         raise ValueError("At least two irreps are required for tensor product decomposition.")
 
-    tableaux = single_tensor_product_decomposition(irreps[0], irreps[1])
-    for irrep in irreps[2:]:
-        new_tableaux = set()
-        for existing_irrep in tableaux:
-            decomposition = single_tensor_product_decomposition(existing_irrep.to_dynkin_label(), irrep)
-            for new_irrep in decomposition:
-                new_tableaux.add(new_irrep)
-        tableaux = new_tableaux
+    counts: dict[tuple[int, int], int] = {irreps[0]: 1}
+    for irrep in irreps[1:]:
+        next_counts: dict[tuple[int, int], int] = {}
+        for current_label, mult in counts.items():
+            for tableau in single_tensor_product_decomposition(current_label, irrep):
+                out_label = tableau.to_dynkin_label()
+                next_counts[out_label] = next_counts.get(out_label, 0) + mult
+        counts = next_counts
 
-    result = {}
-    for tableau in tableaux:
-        dynkin_label = tableau.to_dynkin_label()
-        result[dynkin_label] = result.get(dynkin_label, 0) + 1
-
-    return result
+    return counts
 
 
 

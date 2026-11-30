@@ -75,6 +75,13 @@ class TensorDecompositionTests(unittest.TestCase):
                 (5, 1): 1,
             },
         )
+        
+    def test_four_fundamentals(self):
+        """Verify 3^4 = 15' + 15 + 15 + 15 + 6-bar + 6-bar + 3 + 3 + 3 (dim 81)."""
+        self.assertEqual(
+            td.tensor_product_decomposition(((1, 0), (1, 0), (1, 0), (1, 0))),
+            {(0, 2): 2, (1, 0): 3, (2, 1): 3, (4, 0): 1},
+        )
 
     def test_parse_irreps(self):
         """Verify parsing a formatted tensor product string into Dynkin tuples."""
